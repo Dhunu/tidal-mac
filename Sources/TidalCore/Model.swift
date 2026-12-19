@@ -40,3 +40,18 @@ public struct Task: Identifiable, Codable, Hashable, Sendable {
     public var completedAt: String?
     public var deletedAt: String?
 }
+
+extension Status {
+    /// The column title, as the web tracker shows it.
+    public var label: String {
+        switch self {
+        case .todo: "To do"
+        case .doing: "In progress"
+        case .review: "Design review"
+        case .devdone: "Dev done"
+        case .qa: "In QA"
+        case .hold: "On hold"
+        case .done: "Done"
+        }
+    }
+}

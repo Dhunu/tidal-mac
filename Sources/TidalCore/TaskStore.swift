@@ -25,6 +25,12 @@ public struct TaskStore: Sendable {
         }
     }
 
+    public func projects() throws -> [Project] {
+        try db.read { db in
+            try Project.filter(Column("deletedAt") == nil).order(Column("name")).fetchAll(db)
+        }
+    }
+
     public func save(_ task: Task) throws {
         try db.write { db in try task.save(db) }
     }

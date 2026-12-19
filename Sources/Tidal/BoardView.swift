@@ -1,0 +1,78 @@
+import SwiftUI
+import TidalCore
+
+struct BoardView: View {
+    let model: AppModel
+
+    var body: some View {
+        ScrollView(.horizontal) {
+            HStack(alignment: .top, spacing: 12) {
+                ForEach(Status.allCases, id: \.self) { status in
+                    ColumnView(model: model, status: status)
+                }
+            }
+            .padding(16)
+        }
+        .background(.background)
+    }
+}
+
+struct ColumnView: View {
+    let model: AppModel
+    let status: Status
+    @State private var isTargeted = false
+
+    var body: some View {
+        let items = model.tasks(in: status)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(status.label).font(.headline)
+                Text("\(items.count)").foregroundStyle(.secondary).monospacedDigit()
+                Spacer()
+            }
+            .padding(.horizontal, 4)
+            ScrollView {
+                LazyVStack(spacing: 8) {
+                    ForEach(items) { task in
+                        CardView(task: task, project: model.projectName(task.projectId))
+                            .draggable(task.id)
+                    }
+                }
+            }
+        }
+        .padding(10)
+        .frame(width: 260)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background(isTargeted ? Color.accentColor.opacity(0.12) : Color.secondary.opacity(0.08),
+                    in: RoundedRectangle(cornerRadius: 12))
+        .dropDestination(for: String.self) { ids, _ in
+            guard let id = ids.first else { return false }
+            model.move(taskId: id, to: status)
+            return true
+        } isTargeted: { isTargeted = $0 }
+    }
+}
+
+struct CardView: View {
+    let task: Task
+    let project: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if let project {
+                Text(project).font(.caption).foregroundStyle(.secondary)
+            }
+            Text(task.title).font(.body).fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 6) {
+                Text(task.priority.rawValue.capitalized)
+                if let due = task.dueDate { Text(due) }
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.background, in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(.quaternary))
+    }
+}
