@@ -63,9 +63,12 @@ struct TaskDetailView: View {
                 Button("Cancel") { dismiss() }
             }
             ToolbarItem(placement: .destructiveAction) {
-                Button("Delete", role: .destructive) {
-                    model.delete(task)
-                    dismiss()
+                Button(model.editingIsNew ? "Discard" : "Delete", role: .destructive) {
+                    if model.editingIsNew {
+                        model.editing = nil
+                    } else if !model.delete(task) {
+                        problem = "The ticket was not deleted. Try again."
+                    }
                 }
             }
             ToolbarItem(placement: .confirmationAction) {
@@ -79,8 +82,7 @@ struct TaskDetailView: View {
         var final = draft
         if !hasDue { final.dueDate = nil }
         do {
-            try model.update(task, with: final)
-            dismiss()
+            try model.save(task, with: final)
         } catch let error as TaskDraft.Problem {
             problem = Self.message(for: error)
         } catch {

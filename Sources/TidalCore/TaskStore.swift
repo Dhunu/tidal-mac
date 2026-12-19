@@ -65,6 +65,17 @@ public struct TaskStore: Sendable {
         }
     }
 
+    /// Saves a ticket and its tags in one transaction, so a failed tag write leaves the ticket unchanged.
+    public func saveTask(_ task: Task, tagIds: [String]) throws {
+        try db.write { db in
+            try task.save(db)
+            try db.execute(sql: "DELETE FROM taskTag WHERE taskId = ?", arguments: [task.id])
+            for id in Set(tagIds) {
+                try db.execute(sql: "INSERT INTO taskTag (taskId, tagId) VALUES (?, ?)", arguments: [task.id, id])
+            }
+        }
+    }
+
     /// Replaces the tags on one ticket.
     public func setTagIds(_ ids: [String], for taskId: String) throws {
         try db.write { db in

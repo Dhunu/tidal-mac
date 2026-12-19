@@ -31,7 +31,7 @@ struct ListView: View {
         .contextMenu(forSelectionType: String.self) { _ in
         } primaryAction: { ids in
             guard let id = ids.first else { return }
-            model.editing = model.tasks.first { $0.id == id }
+            if let task = model.tasks.first(where: { $0.id == id }) { model.open(task) }
         }
     }
 }

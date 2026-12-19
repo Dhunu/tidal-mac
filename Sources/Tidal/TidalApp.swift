@@ -8,7 +8,7 @@ struct TidalApp: App {
     @AppStorage(Preference.showMenuBar) private var showMenuBar = true
 
     var body: some Scene {
-        WindowGroup {
+        WindowGroup("Tidal", id: mainWindowId) {
             Group {
                 if let model {
                     ContentView(model: model)

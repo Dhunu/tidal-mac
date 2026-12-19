@@ -2,6 +2,9 @@ import AppKit
 import SwiftUI
 
 /// The menu bar item: the open count, and a short menu. Works before the database has loaded.
+/// The id of the main window, used to reopen it from the menu bar.
+let mainWindowId = "main"
+
 struct MenuBarLabel: View {
     let model: AppModel?
 
@@ -16,6 +19,7 @@ struct MenuBarLabel: View {
 
 struct MenuBarContent: View {
     let model: AppModel?
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         if let model {
@@ -23,7 +27,7 @@ struct MenuBarContent: View {
             Divider()
             Button("New ticket") {
                 showWindow()
-                model.editing = model.addTask()
+                model.beginNewTask()
             }
             .keyboardShortcut("n")
             Button("Show Tidal") { showWindow() }
@@ -38,8 +42,6 @@ struct MenuBarContent: View {
     /// Brings the main window forward, or reopens it if it was closed.
     private func showWindow() {
         NSApplication.shared.activate(ignoringOtherApps: true)
-        if let window = NSApplication.shared.windows.first(where: { $0.canBecomeMain }) {
-            window.makeKeyAndOrderFront(nil)
-        }
+        openWindow(id: mainWindowId)
     }
 }

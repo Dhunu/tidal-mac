@@ -13,20 +13,20 @@ enum Preference {
     }
 }
 
-/// Holds what the window shows. All reads and writes go through TaskStore.
 enum ViewMode: String, CaseIterable, Identifiable {
     case board, list
     var id: String { rawValue }
     var label: String { self == .board ? "Board" : "List" }
 }
 
-/// One row in the sidebar that can be selected.
+/// One row in the sidebar that can be selected. A period keeps its workspace, because two workspaces can share period names.
 enum SidebarItem: Hashable {
     case all
     case project(String)
-    case period(Period)
+    case period(workspaceId: String, Period)
 }
 
+/// Holds what the window shows. All reads and writes go through TaskStore.
 @MainActor
 @Observable
 final class AppModel {
@@ -38,9 +38,12 @@ final class AppModel {
     var selection: SidebarItem = .all
     var query = ""
     var view: ViewMode = .board
+    /// Why the last action failed. Shown to the person, then cleared.
     private(set) var error: String?
     /// The ticket open in the editor, if any.
     var editing: Task?
+    /// True when `editing` is a new ticket that is not saved yet. Cancel then leaves nothing behind.
+    private(set) var editingIsNew = false
     private let store: TaskStore
 
     init(store: TaskStore) {
@@ -63,11 +66,16 @@ final class AppModel {
             workspaces = try store.workspaces()
             tags = try store.tags()
             tagIdsByTask = try store.tagIdsByTask()
-            error = nil
             refreshBadge()
         } catch {
-            self.error = "Could not read tickets: \(error.localizedDescription)"
+            report("Could not read tickets", error)
         }
+    }
+
+    func clearError() { error = nil }
+
+    private func report(_ what: String, _ err: Error) {
+        error = "\(what): \(err.localizedDescription)"
     }
 
     var selectedProjectId: String? {
@@ -77,9 +85,14 @@ final class AppModel {
 
     var filter: TaskFilter {
         switch selection {
-        case .all: TaskFilter(query: query)
-        case .project(let id): TaskFilter(projectId: id, query: query)
-        case .period(let p): TaskFilter(period: p, query: query)
+        case .all:
+            TaskFilter(query: query)
+        case .project(let id):
+            TaskFilter(projectId: id, query: query)
+        case .period(let workspaceId, let p):
+            TaskFilter(period: p,
+                       periodProjectIds: Set(projects.filter { $0.workspaceId == workspaceId }.map(\.id)),
+                       query: query)
         }
     }
 
@@ -87,17 +100,15 @@ final class AppModel {
         switch selection {
         case .all: "All tickets"
         case .project(let id): projectName(id) ?? "Project"
-        case .period(let p): p.name
+        case .period(_, let p): p.name
         }
     }
 
     /// The sidebar's period rows for one workspace, as the tracker lists them.
     func periods(in workspace: Workspace) -> [Period] {
+        let today = Periods.today()
         let custom = (try? store.customPeriods(workspaceId: workspace.id)) ?? []
-        return Periods.visible(
-            Periods.sidebar(workspace.periodRule, custom: custom, today: Periods.today()),
-            today: Periods.today()
-        )
+        return Periods.visible(Periods.sidebar(workspace.periodRule, custom: custom, today: today), today: today)
     }
 
     /// Tickets in one column, after the filter, newest first.
@@ -117,15 +128,6 @@ final class AppModel {
         projects.first { $0.id == id }?.name
     }
 
-    /// Saves the draft onto the task. Throws TaskDraft.Problem for invalid input, and the task is left as it was.
-    func update(_ task: Task, with draft: TaskDraft) throws {
-        let now = ISO8601DateFormatter().string(from: .now)
-        let next = try draft.apply(to: task, now: now)
-        try store.save(next)
-        try store.setTagIds(draft.tagIds, for: task.id)
-        reload()
-    }
-
     /// Tickets that are not Done. Shown in the menu bar and, if turned on, on the Dock icon.
     var openCount: Int { tasks.filter { $0.status != .done }.count }
 
@@ -141,32 +143,49 @@ final class AppModel {
         return tags.filter { ids.contains($0.id) }.map(\.name)
     }
 
-    /// Adds a ticket and returns it, so the editor can open straight away.
-    func addTask(status: Status = .todo) -> Task? {
-        let now = ISO8601DateFormatter().string(from: .now)
-        let task = Task.blank(projectId: selectedProjectId, status: status, now: now)
-        do {
-            try store.save(task)
-            reload()
-            return task
-        } catch {
-            self.error = "Could not add ticket: \(error.localizedDescription)"
-            return nil
-        }
+    /// Opens an existing ticket in the editor.
+    func open(_ task: Task) {
+        editingIsNew = false
+        editing = task
     }
 
-    func delete(_ task: Task) {
+    /// Opens a new ticket in the editor. Nothing is saved until the person presses Save.
+    func beginNewTask(status: Status = .todo) {
+        editingIsNew = true
+        editing = Task.blank(projectId: selectedProjectId, status: status, now: Stamp.now())
+    }
+
+    /// Saves the editor's draft. A new ticket is inserted here, so Cancel never leaves a placeholder.
+    /// Throws TaskDraft.Problem for invalid input; the stored ticket is then unchanged.
+    func save(_ task: Task, with draft: TaskDraft) throws {
+        let next = try draft.apply(to: task, now: Stamp.now())
         do {
-            try store.delete(id: task.id, at: ISO8601DateFormatter().string(from: .now))
-            reload()
+            try store.saveTask(next, tagIds: draft.tagIds)
         } catch {
-            self.error = "Could not delete ticket: \(error.localizedDescription)"
+            report("Could not save ticket", error)
+            throw error
+        }
+        editing = nil
+        reload()
+    }
+
+    /// Soft-deletes a ticket. Returns false when it failed, so the editor can stay open with the message.
+    @discardableResult
+    func delete(_ task: Task) -> Bool {
+        do {
+            try store.delete(id: task.id, at: Stamp.now())
+            editing = nil
+            reload()
+            return true
+        } catch {
+            report("Could not delete ticket", error)
+            return false
         }
     }
 
     func move(taskId: String, to status: Status) {
         guard var task = tasks.first(where: { $0.id == taskId }), task.status != status else { return }
-        let now = ISO8601DateFormatter().string(from: .now)
+        let now = Stamp.now()
         task.status = status
         task.updatedAt = now
         task.completedAt = status == .done ? now : nil
@@ -174,7 +193,7 @@ final class AppModel {
             try store.save(task)
             reload()
         } catch {
-            self.error = "Could not move ticket: \(error.localizedDescription)"
+            report("Could not move ticket", error)
         }
     }
 }

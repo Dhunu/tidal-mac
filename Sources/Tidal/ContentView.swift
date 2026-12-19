@@ -15,7 +15,7 @@ struct ContentView: View {
                         }
                         ForEach(model.periods(in: workspace)) { period in
                             Label(period.name, systemImage: "calendar")
-                                .tag(SidebarItem.period(period))
+                                .tag(SidebarItem.period(workspaceId: workspace.id, period))
                         }
                     }
                 }
@@ -25,6 +25,14 @@ struct ContentView: View {
             BoardView(model: model)
                 .navigationTitle(model.title)
                 .searchable(text: $model.query, prompt: "Search tickets")
+                .alert("Something went wrong", isPresented: Binding(
+                    get: { model.error != nil },
+                    set: { if !$0 { model.clearError() } }
+                )) {
+                    Button("OK") {}
+                } message: {
+                    Text(model.error ?? "")
+                }
                 .toolbar {
                     ToolbarItem {
                         Picker("View", selection: $model.view) {
@@ -34,7 +42,7 @@ struct ContentView: View {
                     }
                     ToolbarItem {
                         Button {
-                            model.editing = model.addTask()
+                            model.beginNewTask()
                         } label: {
                             Label("New ticket", systemImage: "plus")
                         }

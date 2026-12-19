@@ -51,7 +51,7 @@ struct ColumnView: View {
                         CardView(task: task, project: model.projectName(task.projectId),
                                  tags: model.tagNames(for: task))
                             .draggable(task.id)
-                            .onTapGesture { model.editing = task }
+                            .onTapGesture { model.open(task) }
                     }
                 }
             }
