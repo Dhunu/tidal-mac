@@ -3,23 +3,28 @@ import TidalCore
 
 struct BoardView: View {
     let model: AppModel
+    @State private var editing: Task?
 
     var body: some View {
         ScrollView(.horizontal) {
             HStack(alignment: .top, spacing: 12) {
                 ForEach(Status.allCases, id: \.self) { status in
-                    ColumnView(model: model, status: status)
+                    ColumnView(model: model, status: status, onOpen: { editing = $0 })
                 }
             }
             .padding(16)
         }
         .background(.background)
+        .sheet(item: $editing) { task in
+            TaskDetailView(model: model, task: task)
+        }
     }
 }
 
 struct ColumnView: View {
     let model: AppModel
     let status: Status
+    let onOpen: (Task) -> Void
     @State private var isTargeted = false
 
     var body: some View {
@@ -36,6 +41,7 @@ struct ColumnView: View {
                     ForEach(items) { task in
                         CardView(task: task, project: model.projectName(task.projectId))
                             .draggable(task.id)
+                            .onTapGesture { onOpen(task) }
                     }
                 }
             }

@@ -45,6 +45,14 @@ final class AppModel {
         projects.first { $0.id == id }?.name
     }
 
+    /// Saves the draft onto the task. Throws TaskDraft.Problem for invalid input, and the task is left as it was.
+    func update(_ task: Task, with draft: TaskDraft) throws {
+        let now = ISO8601DateFormatter().string(from: .now)
+        let next = try draft.apply(to: task, now: now)
+        try store.save(next)
+        reload()
+    }
+
     func move(taskId: String, to status: Status) {
         guard var task = tasks.first(where: { $0.id == taskId }), task.status != status else { return }
         let now = ISO8601DateFormatter().string(from: .now)
