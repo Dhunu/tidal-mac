@@ -25,6 +25,13 @@ public struct TaskStore: Sendable {
         }
     }
 
+    /// Workspaces that are not archived, by name.
+    public func workspaces() throws -> [Workspace] {
+        try db.read { db in
+            try Workspace.filter(Column("archivedAt") == nil).order(Column("name")).fetchAll(db)
+        }
+    }
+
     public func projects() throws -> [Project] {
         try db.read { db in
             try Project.filter(Column("deletedAt") == nil).order(Column("name")).fetchAll(db)

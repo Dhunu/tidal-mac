@@ -8,9 +8,11 @@ struct ContentView: View {
         NavigationSplitView {
             List(selection: $model.selectedProjectId) {
                 Text("All projects").tag(String?.none)
-                Section("Projects") {
-                    ForEach(model.projects) { project in
-                        Text(project.name).tag(Optional(project.id))
+                ForEach(model.workspaces) { workspace in
+                    Section(workspace.name) {
+                        ForEach(model.projects(in: workspace)) { project in
+                            Text(project.name).tag(Optional(project.id))
+                        }
                     }
                 }
             }

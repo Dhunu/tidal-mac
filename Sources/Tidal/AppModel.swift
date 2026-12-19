@@ -14,6 +14,7 @@ enum ViewMode: String, CaseIterable, Identifiable {
 final class AppModel {
     private(set) var tasks: [Task] = []
     private(set) var projects: [Project] = []
+    private(set) var workspaces: [Workspace] = []
     /// nil means every project.
     var selectedProjectId: String?
     var query = ""
@@ -40,6 +41,7 @@ final class AppModel {
         do {
             tasks = try store.live()
             projects = try store.projects()
+            workspaces = try store.workspaces()
             error = nil
         } catch {
             self.error = "Could not read tickets: \(error.localizedDescription)"
@@ -55,6 +57,11 @@ final class AppModel {
 
     /// Every ticket that passes the filter, for the list view.
     var filtered: [Task] { tasks.filter(filter.matches) }
+
+    /// Projects of one workspace, by name.
+    func projects(in workspace: Workspace) -> [Project] {
+        projects.filter { $0.workspaceId == workspace.id }
+    }
 
     func projectName(_ id: String?) -> String? {
         projects.first { $0.id == id }?.name
