@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import TidalCore
 
@@ -24,6 +25,10 @@ struct TidalApp: App {
             .task {
                 do {
                     model = AppModel(store: try AppModel.defaultStore())
+                    if let path = Snapshot.requestedPath(), let model {
+                        _ = Snapshot.write(model, to: path)
+                        NSApplication.shared.terminate(nil)
+                    }
                 } catch {
                     startupError = "Could not open the database: \(error.localizedDescription)"
                 }
