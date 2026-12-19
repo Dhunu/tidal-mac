@@ -5,6 +5,7 @@ import TidalCore
 struct TidalApp: App {
     @State private var model: AppModel?
     @State private var startupError: String?
+    @AppStorage(Preference.showMenuBar) private var showMenuBar = true
 
     var body: some Scene {
         WindowGroup {
@@ -25,6 +26,16 @@ struct TidalApp: App {
                     startupError = "Could not open the database: \(error.localizedDescription)"
                 }
             }
+        }
+
+        MenuBarExtra(isInserted: $showMenuBar) {
+            MenuBarContent(model: model)
+        } label: {
+            MenuBarLabel(model: model)
+        }
+
+        Settings {
+            SettingsView(model: model)
         }
     }
 }

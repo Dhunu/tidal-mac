@@ -1,6 +1,17 @@
+import AppKit
 import Foundation
 import SwiftUI
 import TidalCore
+
+/// Settings keys, shared by the Settings window and the app.
+enum Preference {
+    static let showDockBadge = "showDockBadge"
+    static let showMenuBar = "showMenuBar"
+
+    static func flag(_ key: String) -> Bool {
+        UserDefaults.standard.object(forKey: key) as? Bool ?? true
+    }
+}
 
 /// Holds what the window shows. All reads and writes go through TaskStore.
 enum ViewMode: String, CaseIterable, Identifiable {
@@ -53,6 +64,7 @@ final class AppModel {
             tags = try store.tags()
             tagIdsByTask = try store.tagIdsByTask()
             error = nil
+            refreshBadge()
         } catch {
             self.error = "Could not read tickets: \(error.localizedDescription)"
         }
@@ -112,6 +124,15 @@ final class AppModel {
         try store.save(next)
         try store.setTagIds(draft.tagIds, for: task.id)
         reload()
+    }
+
+    /// Tickets that are not Done. Shown in the menu bar and, if turned on, on the Dock icon.
+    var openCount: Int { tasks.filter { $0.status != .done }.count }
+
+    /// Sets the Dock badge to the open count, or clears it when the setting is off or nothing is open.
+    func refreshBadge() {
+        let label = Preference.flag(Preference.showDockBadge) && openCount > 0 ? "\(openCount)" : nil
+        NSApplication.shared.dockTile.badgeLabel = label
     }
 
     /// Names of the tags on a ticket, in name order.
