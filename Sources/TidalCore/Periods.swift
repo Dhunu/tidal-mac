@@ -61,8 +61,9 @@ public enum Periods {
 
     static func monthEnd(_ iso: String) -> String {
         let p = iso.split(separator: "-").compactMap { Int($0) }
-        let first = utc.date(from: DateComponents(year: p[0], month: p[1], day: 1))!
-        let days = utc.range(of: .day, in: .month, for: first)?.count ?? 28
+        guard p.count == 3, (1...12).contains(p[1]),
+              let first = utc.date(from: DateComponents(year: p[0], month: p[1], day: 1)),
+              let days = utc.range(of: .day, in: .month, for: first)?.count else { return iso }
         return String(format: "%04d-%02d-%02d", p[0], p[1], days)
     }
 
@@ -75,6 +76,8 @@ public enum Periods {
 
     /// The automatic periods that overlap [from, to], in date order.
     public static func automatic(_ rule: PeriodRule, from: String, to: String) -> [Period] {
+        // Bad input gives no periods, never a crash: both ends must be real dates and in order.
+        guard let lo = date(from), let hi = date(to), lo <= hi else { return [] }
         var out: [Period] = []
         switch rule.kind {
         case .month:
@@ -82,6 +85,7 @@ public enum Periods {
             while cursor <= to {
                 let p = cursor.split(separator: "-").compactMap { Int($0) }
                 let end = monthEnd(cursor)
+                guard (1...12).contains(p[1]) else { break }
                 out.append(Period(id: "m:\(cursor.prefix(7))", name: "\(monthNames[p[1] - 1]) \(p[0])",
                                   startDate: cursor, endDate: end, custom: false))
                 cursor = addDays(end, 1)
@@ -98,7 +102,7 @@ public enum Periods {
                 out.append(Period(id: "q:\(y)-Q\(n)", name: "Q\(n) \(y)", startDate: start, endDate: end, custom: false))
             }
         case .sprint:
-            guard let anchor = rule.sprintStart, rule.sprintDays > 0 else { break }
+            guard let anchor = rule.sprintStart, TaskDraft.isIsoDate(anchor), (1...366).contains(rule.sprintDays) else { break }
             let days = rule.sprintDays
             let first = floorDiv(daysBetween(anchor, from), days)
             let last = floorDiv(daysBetween(anchor, to), days)
