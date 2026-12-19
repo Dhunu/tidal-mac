@@ -3,6 +3,12 @@ import SwiftUI
 import TidalCore
 
 /// Holds what the window shows. All reads and writes go through TaskStore.
+enum ViewMode: String, CaseIterable, Identifiable {
+    case board, list
+    var id: String { rawValue }
+    var label: String { self == .board ? "Board" : "List" }
+}
+
 @MainActor
 @Observable
 final class AppModel {
@@ -10,6 +16,8 @@ final class AppModel {
     private(set) var projects: [Project] = []
     /// nil means every project.
     var selectedProjectId: String?
+    var query = ""
+    var view: ViewMode = .board
     private(set) var error: String?
     /// The ticket open in the editor, if any.
     var editing: Task?
@@ -38,10 +46,15 @@ final class AppModel {
         }
     }
 
-    /// Tickets in one column, for the selected project, newest first.
+    var filter: TaskFilter { TaskFilter(projectId: selectedProjectId, query: query) }
+
+    /// Tickets in one column, after the filter, newest first.
     func tasks(in status: Status) -> [Task] {
-        tasks.filter { $0.status == status && (selectedProjectId == nil || $0.projectId == selectedProjectId) }
+        tasks.filter { $0.status == status && filter.matches($0) }
     }
+
+    /// Every ticket that passes the filter, for the list view.
+    var filtered: [Task] { tasks.filter(filter.matches) }
 
     func projectName(_ id: String?) -> String? {
         projects.first { $0.id == id }?.name

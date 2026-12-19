@@ -5,6 +5,17 @@ struct BoardView: View {
     @Bindable var model: AppModel
 
     var body: some View {
+        if model.view == .list {
+            ListView(model: model)
+                .sheet(item: $model.editing) { task in
+                    TaskDetailView(model: model, task: task)
+                }
+        } else {
+            board
+        }
+    }
+
+    private var board: some View {
         ScrollView(.horizontal) {
             HStack(alignment: .top, spacing: 12) {
                 ForEach(Status.allCases, id: \.self) { status in

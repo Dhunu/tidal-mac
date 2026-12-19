@@ -18,7 +18,14 @@ struct ContentView: View {
         } detail: {
             BoardView(model: model)
                 .navigationTitle(model.projectName(model.selectedProjectId) ?? "All projects")
+                .searchable(text: $model.query, prompt: "Search tickets")
                 .toolbar {
+                    ToolbarItem {
+                        Picker("View", selection: $model.view) {
+                            ForEach(ViewMode.allCases) { Text($0.label).tag($0) }
+                        }
+                        .pickerStyle(.segmented)
+                    }
                     ToolbarItem {
                         Button {
                             model.editing = model.addTask()
