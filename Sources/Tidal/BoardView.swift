@@ -2,20 +2,19 @@ import SwiftUI
 import TidalCore
 
 struct BoardView: View {
-    let model: AppModel
-    @State private var editing: Task?
+    @Bindable var model: AppModel
 
     var body: some View {
         ScrollView(.horizontal) {
             HStack(alignment: .top, spacing: 12) {
                 ForEach(Status.allCases, id: \.self) { status in
-                    ColumnView(model: model, status: status, onOpen: { editing = $0 })
+                    ColumnView(model: model, status: status)
                 }
             }
             .padding(16)
         }
         .background(.background)
-        .sheet(item: $editing) { task in
+        .sheet(item: $model.editing) { task in
             TaskDetailView(model: model, task: task)
         }
     }
@@ -24,7 +23,6 @@ struct BoardView: View {
 struct ColumnView: View {
     let model: AppModel
     let status: Status
-    let onOpen: (Task) -> Void
     @State private var isTargeted = false
 
     var body: some View {
@@ -41,7 +39,7 @@ struct ColumnView: View {
                     ForEach(items) { task in
                         CardView(task: task, project: model.projectName(task.projectId))
                             .draggable(task.id)
-                            .onTapGesture { onOpen(task) }
+                            .onTapGesture { model.editing = task }
                     }
                 }
             }

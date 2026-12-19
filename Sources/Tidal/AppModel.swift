@@ -11,6 +11,8 @@ final class AppModel {
     /// nil means every project.
     var selectedProjectId: String?
     private(set) var error: String?
+    /// The ticket open in the editor, if any.
+    var editing: Task?
     private let store: TaskStore
 
     init(store: TaskStore) {
@@ -51,6 +53,29 @@ final class AppModel {
         let next = try draft.apply(to: task, now: now)
         try store.save(next)
         reload()
+    }
+
+    /// Adds a ticket and returns it, so the editor can open straight away.
+    func addTask(status: Status = .todo) -> Task? {
+        let now = ISO8601DateFormatter().string(from: .now)
+        let task = Task.blank(projectId: selectedProjectId, status: status, now: now)
+        do {
+            try store.save(task)
+            reload()
+            return task
+        } catch {
+            self.error = "Could not add ticket: \(error.localizedDescription)"
+            return nil
+        }
+    }
+
+    func delete(_ task: Task) {
+        do {
+            try store.delete(id: task.id, at: ISO8601DateFormatter().string(from: .now))
+            reload()
+        } catch {
+            self.error = "Could not delete ticket: \(error.localizedDescription)"
+        }
     }
 
     func move(taskId: String, to status: Status) {

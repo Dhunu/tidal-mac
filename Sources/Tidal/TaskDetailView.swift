@@ -49,6 +49,12 @@ struct TaskDetailView: View {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Cancel") { dismiss() }
             }
+            ToolbarItem(placement: .destructiveAction) {
+                Button("Delete", role: .destructive) {
+                    model.delete(task)
+                    dismiss()
+                }
+            }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save") { save() }
                     .keyboardShortcut(.defaultAction)

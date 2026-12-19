@@ -2,7 +2,7 @@ import SwiftUI
 import TidalCore
 
 struct ContentView: View {
-    @State var model: AppModel
+    @Bindable var model: AppModel
 
     var body: some View {
         NavigationSplitView {
@@ -18,6 +18,16 @@ struct ContentView: View {
         } detail: {
             BoardView(model: model)
                 .navigationTitle(model.projectName(model.selectedProjectId) ?? "All projects")
+                .toolbar {
+                    ToolbarItem {
+                        Button {
+                            model.editing = model.addTask()
+                        } label: {
+                            Label("New ticket", systemImage: "plus")
+                        }
+                        .keyboardShortcut("n")
+                    }
+                }
         }
     }
 }
