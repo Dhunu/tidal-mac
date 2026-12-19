@@ -24,7 +24,7 @@ struct BoardView: View {
             }
             .padding(16)
         }
-        .background(.background)
+        .background(Theme.background)
         .sheet(item: $model.editing) { task in
             TaskDetailView(model: model, task: task)
         }
@@ -40,8 +40,8 @@ struct ColumnView: View {
         let items = model.tasks(in: status)
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text(status.label).font(.headline)
-                Text("\(items.count)").foregroundStyle(.secondary).monospacedDigit()
+                Text(status.label).font(.headline).foregroundStyle(Theme.foreground)
+                Text("\(items.count)").foregroundStyle(Theme.faint).monospacedDigit()
                 Spacer()
             }
             .padding(.horizontal, 4)
@@ -59,7 +59,7 @@ struct ColumnView: View {
         .padding(10)
         .frame(width: 260)
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(isTargeted ? Color.accentColor.opacity(0.12) : Color.secondary.opacity(0.08),
+        .background(isTargeted ? Theme.primary.opacity(0.12) : Theme.surface,
                     in: RoundedRectangle(cornerRadius: 12))
         .dropDestination(for: String.self) { ids, _ in
             guard let id = ids.first else { return false }
@@ -77,25 +77,26 @@ struct CardView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             if let project {
-                Text(project).font(.caption).foregroundStyle(.secondary)
+                Text(project).font(.caption).foregroundStyle(Theme.muted)
             }
-            Text(task.title).font(.body).fixedSize(horizontal: false, vertical: true)
+            Text(task.title).font(.body).foregroundStyle(Theme.foreground)
+                .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 6) {
                 Text(task.priority.rawValue.capitalized)
                 if let due = task.dueDate { Text(due) }
             }
             .font(.caption)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Theme.muted)
             if !tags.isEmpty {
                 Text(tags.joined(separator: " · "))
                     .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.muted)
                     .lineLimit(1)
             }
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.background, in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(.quaternary))
+        .background(Theme.surface2, in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.borderStrong))
     }
 }

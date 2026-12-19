@@ -12,6 +12,8 @@ struct TidalApp: App {
             Group {
                 if let model {
                     ContentView(model: model)
+                        .preferredColorScheme(.dark)
+                        .tint(Theme.primary)
                 } else if let startupError {
                     Text(startupError).foregroundStyle(.red).padding()
                 } else {
@@ -36,6 +38,8 @@ struct TidalApp: App {
 
         Settings {
             SettingsView(model: model)
+                .preferredColorScheme(.dark)
+                .tint(Theme.primary)
         }
     }
 }

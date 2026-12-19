@@ -28,6 +28,8 @@ struct ListView: View {
             }
             .width(min: 90, ideal: 100)
         }
+        .scrollContentBackground(.hidden)
+        .background(Theme.background)
         .contextMenu(forSelectionType: String.self) { _ in
         } primaryAction: { ids in
             guard let id = ids.first else { return }

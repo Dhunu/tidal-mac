@@ -20,10 +20,13 @@ struct ContentView: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(Theme.sidebarWash)
             .navigationSplitViewColumnWidth(min: 180, ideal: 220)
         } detail: {
             BoardView(model: model)
                 .navigationTitle(model.title)
+                .toolbarBackground(Theme.background, for: .windowToolbar)
                 .searchable(text: $model.query, prompt: "Search tickets")
                 .alert("Something went wrong", isPresented: Binding(
                     get: { model.error != nil },
