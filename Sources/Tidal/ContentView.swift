@@ -6,12 +6,16 @@ struct ContentView: View {
 
     var body: some View {
         NavigationSplitView {
-            List(selection: $model.selectedProjectId) {
-                Text("All projects").tag(String?.none)
+            List(selection: $model.selection) {
+                Text("All tickets").tag(SidebarItem.all)
                 ForEach(model.workspaces) { workspace in
                     Section(workspace.name) {
                         ForEach(model.projects(in: workspace)) { project in
-                            Text(project.name).tag(Optional(project.id))
+                            Text(project.name).tag(SidebarItem.project(project.id))
+                        }
+                        ForEach(model.periods(in: workspace)) { period in
+                            Label(period.name, systemImage: "calendar")
+                                .tag(SidebarItem.period(period))
                         }
                     }
                 }
@@ -19,7 +23,7 @@ struct ContentView: View {
             .navigationSplitViewColumnWidth(min: 180, ideal: 220)
         } detail: {
             BoardView(model: model)
-                .navigationTitle(model.projectName(model.selectedProjectId) ?? "All projects")
+                .navigationTitle(model.title)
                 .searchable(text: $model.query, prompt: "Search tickets")
                 .toolbar {
                     ToolbarItem {

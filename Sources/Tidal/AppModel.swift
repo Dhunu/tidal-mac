@@ -9,14 +9,20 @@ enum ViewMode: String, CaseIterable, Identifiable {
     var label: String { self == .board ? "Board" : "List" }
 }
 
+/// One row in the sidebar that can be selected.
+enum SidebarItem: Hashable {
+    case all
+    case project(String)
+    case period(Period)
+}
+
 @MainActor
 @Observable
 final class AppModel {
     private(set) var tasks: [Task] = []
     private(set) var projects: [Project] = []
     private(set) var workspaces: [Workspace] = []
-    /// nil means every project.
-    var selectedProjectId: String?
+    var selection: SidebarItem = .all
     var query = ""
     var view: ViewMode = .board
     private(set) var error: String?
@@ -48,7 +54,35 @@ final class AppModel {
         }
     }
 
-    var filter: TaskFilter { TaskFilter(projectId: selectedProjectId, query: query) }
+    var selectedProjectId: String? {
+        if case .project(let id) = selection { return id }
+        return nil
+    }
+
+    var filter: TaskFilter {
+        switch selection {
+        case .all: TaskFilter(query: query)
+        case .project(let id): TaskFilter(projectId: id, query: query)
+        case .period(let p): TaskFilter(period: p, query: query)
+        }
+    }
+
+    var title: String {
+        switch selection {
+        case .all: "All tickets"
+        case .project(let id): projectName(id) ?? "Project"
+        case .period(let p): p.name
+        }
+    }
+
+    /// The sidebar's period rows for one workspace, as the tracker lists them.
+    func periods(in workspace: Workspace) -> [Period] {
+        let custom = (try? store.customPeriods(workspaceId: workspace.id)) ?? []
+        return Periods.visible(
+            Periods.sidebar(workspace.periodRule, custom: custom, today: Periods.today()),
+            today: Periods.today()
+        )
+    }
 
     /// Tickets in one column, after the filter, newest first.
     func tasks(in status: Status) -> [Task] {
