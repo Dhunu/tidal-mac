@@ -48,7 +48,8 @@ struct ColumnView: View {
             ScrollView {
                 LazyVStack(spacing: 8) {
                     ForEach(items) { task in
-                        CardView(task: task, project: model.projectName(task.projectId))
+                        CardView(task: task, project: model.projectName(task.projectId),
+                                 tags: model.tagNames(for: task))
                             .draggable(task.id)
                             .onTapGesture { model.editing = task }
                     }
@@ -71,6 +72,7 @@ struct ColumnView: View {
 struct CardView: View {
     let task: Task
     let project: String?
+    let tags: [String]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -84,6 +86,12 @@ struct CardView: View {
             }
             .font(.caption)
             .foregroundStyle(.secondary)
+            if !tags.isEmpty {
+                Text(tags.joined(separator: " · "))
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)

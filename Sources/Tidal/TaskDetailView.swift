@@ -12,7 +12,7 @@ struct TaskDetailView: View {
     init(model: AppModel, task: Task) {
         self.model = model
         self.task = task
-        _draft = State(initialValue: TaskDraft(task: task))
+        _draft = State(initialValue: TaskDraft(task: task, tagIds: model.tagIdsByTask[task.id] ?? []))
         _hasDue = State(initialValue: task.dueDate != nil)
     }
 
@@ -37,6 +37,19 @@ struct TaskDetailView: View {
                     get: { draft.dueDate ?? "" },
                     set: { draft.dueDate = $0 }
                 ))
+            }
+            if !model.tags.isEmpty {
+                Section("Tags") {
+                    ForEach(model.tags) { tag in
+                        Toggle(tag.name, isOn: Binding(
+                            get: { draft.tagIds.contains(tag.id) },
+                            set: { on in
+                                if on { draft.tagIds.append(tag.id) }
+                                else { draft.tagIds.removeAll { $0 == tag.id } }
+                            }
+                        ))
+                    }
+                }
             }
             if let problem {
                 Text(problem).foregroundStyle(.red).font(.callout)

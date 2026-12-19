@@ -13,6 +13,14 @@ extension Workspace: FetchableRecord, PersistableRecord {
     public static let databaseTableName = "workspace"
 }
 
+/// A tag in one workspace. Tickets link to tags through taskTag.
+public struct StoredTag: Codable, Identifiable, Hashable, FetchableRecord, PersistableRecord, Sendable {
+    public static let databaseTableName = "tag"
+    public var id: String
+    public var workspaceId: String
+    public var name: String
+}
+
 /// A custom period typed in by an admin in the tracker. Automatic periods are computed, not stored.
 public struct StoredPeriod: Codable, FetchableRecord, PersistableRecord, Sendable {
     public static let databaseTableName = "period"
@@ -39,6 +47,31 @@ public struct TaskStore: Sendable {
     public func workspaces() throws -> [Workspace] {
         try db.read { db in
             try Workspace.filter(Column("archivedAt") == nil).order(Column("name")).fetchAll(db)
+        }
+    }
+
+    public func tags() throws -> [StoredTag] {
+        try db.read { try StoredTag.order(Column("name")).fetchAll($0) }
+    }
+
+    /// Tag ids on each ticket, keyed by task id. Tickets without tags are absent.
+    public func tagIdsByTask() throws -> [String: [String]] {
+        try db.read { db in
+            var out: [String: [String]] = [:]
+            for row in try Row.fetchAll(db, sql: "SELECT taskId, tagId FROM taskTag ORDER BY tagId") {
+                out[row["taskId"], default: []].append(row["tagId"])
+            }
+            return out
+        }
+    }
+
+    /// Replaces the tags on one ticket.
+    public func setTagIds(_ ids: [String], for taskId: String) throws {
+        try db.write { db in
+            try db.execute(sql: "DELETE FROM taskTag WHERE taskId = ?", arguments: [taskId])
+            for id in Set(ids) {
+                try db.execute(sql: "INSERT INTO taskTag (taskId, tagId) VALUES (?, ?)", arguments: [taskId, id])
+            }
         }
     }
 

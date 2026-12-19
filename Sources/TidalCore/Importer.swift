@@ -8,6 +8,16 @@ public struct ExportFile: Decodable, Sendable {
     public var tasks: [Task]
     /// Custom periods of every workspace. Older exports may lack them.
     public var periods: [StoredPeriod]?
+    public var tags: [StoredTag]?
+}
+
+/// Only the tag links of each ticket, read from the same export.
+struct TagLinks: Decodable {
+    var tasks: [Link]
+    struct Link: Decodable {
+        var id: String
+        var tagIds: [String]?
+    }
 }
 
 /// The tracker writes the period rule nested; the app stores it flat.
@@ -44,6 +54,13 @@ public enum Importer {
             for p in file.projects { try p.save(db) }
             for t in file.tasks { try t.save(db) }
             for period in file.periods ?? [] { try period.save(db) }
+            for tag in file.tags ?? [] { try tag.save(db) }
+            for link in try JSONDecoder().decode(TagLinks.self, from: json).tasks {
+                try db.execute(sql: "DELETE FROM taskTag WHERE taskId = ?", arguments: [link.id])
+                for tagId in Set(link.tagIds ?? []) {
+                    try db.execute(sql: "INSERT OR IGNORE INTO taskTag (taskId, tagId) VALUES (?, ?)", arguments: [link.id, tagId])
+                }
+            }
         }
         return ImportCounts(workspaces: file.workspaces.count, projects: file.projects.count, tasks: file.tasks.count)
     }

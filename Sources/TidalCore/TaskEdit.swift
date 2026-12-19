@@ -9,19 +9,23 @@ public struct TaskDraft: Equatable, Sendable {
     /// YYYY-MM-DD, or nil for no due date.
     public var dueDate: String?
     public var projectId: String?
+    /// Tag ids on the ticket. Saved in the tag link table, not on the task row.
+    public var tagIds: [String]
 
-    public init(title: String, notes: String, status: Status, priority: Priority, dueDate: String?, projectId: String?) {
+    public init(title: String, notes: String, status: Status, priority: Priority, dueDate: String?,
+                projectId: String?, tagIds: [String] = []) {
         self.title = title
         self.notes = notes
         self.status = status
         self.priority = priority
         self.dueDate = dueDate
         self.projectId = projectId
+        self.tagIds = tagIds
     }
 
-    public init(task: Task) {
+    public init(task: Task, tagIds: [String]) {
         self.init(title: task.title, notes: task.notes, status: task.status, priority: task.priority,
-                  dueDate: task.dueDate, projectId: task.projectId)
+                  dueDate: task.dueDate, projectId: task.projectId, tagIds: tagIds)
     }
 
     public enum Problem: Error, Equatable {

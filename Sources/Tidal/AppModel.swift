@@ -22,6 +22,8 @@ final class AppModel {
     private(set) var tasks: [Task] = []
     private(set) var projects: [Project] = []
     private(set) var workspaces: [Workspace] = []
+    private(set) var tags: [StoredTag] = []
+    private(set) var tagIdsByTask: [String: [String]] = [:]
     var selection: SidebarItem = .all
     var query = ""
     var view: ViewMode = .board
@@ -48,6 +50,8 @@ final class AppModel {
             tasks = try store.live()
             projects = try store.projects()
             workspaces = try store.workspaces()
+            tags = try store.tags()
+            tagIdsByTask = try store.tagIdsByTask()
             error = nil
         } catch {
             self.error = "Could not read tickets: \(error.localizedDescription)"
@@ -106,7 +110,14 @@ final class AppModel {
         let now = ISO8601DateFormatter().string(from: .now)
         let next = try draft.apply(to: task, now: now)
         try store.save(next)
+        try store.setTagIds(draft.tagIds, for: task.id)
         reload()
+    }
+
+    /// Names of the tags on a ticket, in name order.
+    func tagNames(for task: Task) -> [String] {
+        let ids = Set(tagIdsByTask[task.id] ?? [])
+        return tags.filter { ids.contains($0.id) }.map(\.name)
     }
 
     /// Adds a ticket and returns it, so the editor can open straight away.

@@ -67,6 +67,18 @@ public enum Database {
                 t.column("endDate", .text).notNull()
             }
         }
+        migrator.registerMigration("v3-tags") { db in
+            try db.create(table: "tag") { t in
+                t.primaryKey("id", .text)
+                t.column("workspaceId", .text).notNull().references("workspace")
+                t.column("name", .text).notNull()
+            }
+            try db.create(table: "taskTag") { t in
+                t.column("taskId", .text).notNull().references("task", onDelete: .cascade)
+                t.column("tagId", .text).notNull().references("tag", onDelete: .cascade)
+                t.primaryKey(["taskId", "tagId"])
+            }
+        }
         return migrator
     }
 }
