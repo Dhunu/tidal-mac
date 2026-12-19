@@ -13,6 +13,13 @@ public struct Workspace: Identifiable, Codable, Hashable, Sendable {
     public var id: String
     public var name: String
     public var archivedAt: String?
+    public var periodKind: PeriodKind
+    public var sprintDays: Int
+    public var sprintStart: String?
+
+    public var periodRule: PeriodRule {
+        PeriodRule(kind: periodKind, sprintDays: sprintDays, sprintStart: sprintStart)
+    }
 }
 
 public struct Project: Identifiable, Codable, Hashable, Sendable {

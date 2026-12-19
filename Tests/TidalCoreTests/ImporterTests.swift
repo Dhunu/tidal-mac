@@ -4,7 +4,7 @@ import Testing
 
 private let fixture = """
 {
-  "workspaces": [{"id": "w1", "orgId": "o", "name": "Tech", "archivedAt": null, "periodRule": {"kind": "months"}}],
+  "workspaces": [{"id": "w1", "orgId": "o", "name": "Tech", "archivedAt": null, "periodRule": {"kind": "month", "sprintDays": 14, "sprintStart": null}}],
   "projects": [{"id": "p1", "workspaceId": "w1", "name": "Web", "color": "violet"}],
   "tasks": [{
     "id": "cu_1", "projectId": "p1", "title": "Fix it", "notes": "", "status": "doing",

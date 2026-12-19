@@ -110,4 +110,25 @@ public enum Periods {
         }
         return out
     }
+
+    /// What the sidebar lists: automatic periods and custom ones around `today`, sorted by start date.
+    public static func sidebar(_ rule: PeriodRule, custom: [StoredPeriod], today: String) -> [Period] {
+        let auto = automatic(rule, from: addDays(today, -90), to: addDays(today, 180))
+        let extra = custom.map { Period(id: $0.id, name: $0.name, startDate: $0.startDate, endDate: $0.endDate, custom: true) }
+        return (extra + auto).sorted { a, b in
+            a.startDate != b.startDate ? a.startDate < b.startDate : (a.custom && !b.custom)
+        }
+    }
+
+    /// Hides automatic periods that ended more than a month ago. Custom periods always show.
+    public static func visible(_ periods: [Period], today: String) -> [Period] {
+        let cutoff = addDays(today, -31)
+        return periods.filter { $0.custom || $0.endDate >= cutoff }
+    }
+
+    /// Today's date in the local time zone, as YYYY-MM-DD.
+    public static func today(_ now: Date = .now) -> String {
+        let c = Calendar.current.dateComponents([.year, .month, .day], from: now)
+        return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
+    }
 }

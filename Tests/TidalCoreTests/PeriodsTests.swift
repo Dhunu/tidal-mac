@@ -28,3 +28,13 @@ import Testing
 @Test func sprintsNeedAnAnchor() {
     #expect(Periods.automatic(PeriodRule(kind: .sprint), from: "2026-01-01", to: "2026-02-01").isEmpty)
 }
+
+@Test func sidebarHidesOldAutomaticPeriodsButKeepsCustom() {
+    let rule = PeriodRule(kind: .month)
+    let custom = [StoredPeriod(id: "c", workspaceId: "w", name: "Launch", startDate: "2025-01-01", endDate: "2025-01-05")]
+    let all = Periods.sidebar(rule, custom: custom, today: "2026-06-15")
+    let shown = Periods.visible(all, today: "2026-06-15")
+    #expect(shown.contains { $0.name == "Launch" })
+    #expect(!shown.contains { $0.name == "Jan 2026" })
+    #expect(shown.contains { $0.name == "Jun 2026" })
+}

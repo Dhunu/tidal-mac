@@ -52,6 +52,21 @@ public enum Database {
             try db.create(index: "task_status", on: "task", columns: ["status"])
             try db.create(index: "task_updated", on: "task", columns: ["updatedAt"])
         }
+        migrator.registerMigration("v2-periods") { db in
+            try db.execute(sql: """
+                ALTER TABLE workspace ADD COLUMN periodKind TEXT NOT NULL DEFAULT 'month'
+                    CHECK (periodKind IN ('month','quarter','sprint'))
+                """)
+            try db.execute(sql: "ALTER TABLE workspace ADD COLUMN sprintDays INTEGER NOT NULL DEFAULT 14")
+            try db.execute(sql: "ALTER TABLE workspace ADD COLUMN sprintStart TEXT")
+            try db.create(table: "period") { t in
+                t.primaryKey("id", .text)
+                t.column("workspaceId", .text).notNull().references("workspace")
+                t.column("name", .text).notNull()
+                t.column("startDate", .text).notNull()
+                t.column("endDate", .text).notNull()
+            }
+        }
         return migrator
     }
 }
