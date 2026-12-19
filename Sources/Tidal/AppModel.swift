@@ -49,6 +49,12 @@ final class AppModel {
     init(store: TaskStore) {
         self.store = store
         reload()
+        // Another process (the import command) may have changed the database; pick it up when the app comes forward.
+        NotificationCenter.default.addObserver(
+            forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            _Concurrency.Task { @MainActor in self?.reload() }
+        }
     }
 
     /// The app's database. Created on first launch; the import CLI fills it.
@@ -160,7 +166,7 @@ final class AppModel {
     func save(_ task: Task, with draft: TaskDraft) throws {
         let next = try draft.apply(to: task, now: Stamp.now())
         do {
-            try store.saveTask(next, tagIds: draft.tagIds)
+            try store.saveTask(next, tagIds: draft.tagIds, basedOn: editingIsNew ? nil : task.updatedAt)
         } catch {
             report("Could not save ticket", error)
             throw error

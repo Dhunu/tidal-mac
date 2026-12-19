@@ -27,3 +27,24 @@ import Testing
                  completedAt: nil, deletedAt: nil)
     #expect(TaskDraft(task: t, tagIds: ["g1"]).tagIds == ["g1"])
 }
+
+@Test func saveRefusesWhenTheTicketChangedElsewhere() throws {
+    let db = try Database.inMemory()
+    let store = TaskStore(db: db)
+    let t = Task(id: "c", projectId: nil, title: "Original", notes: "", status: .todo, priority: .low, dueDate: nil,
+                 assigneeId: nil, startDate: "2026-01-01", endDate: "2026-01-01", createdAt: "a", updatedAt: "v1",
+                 completedAt: nil, deletedAt: nil)
+    try store.save(t)
+    var other = t
+    other.title = "Changed elsewhere"
+    other.updatedAt = "v2"
+    try store.save(other)
+    var mine = t
+    mine.title = "My edit"
+    #expect(throws: TaskStoreError.changedElsewhere) {
+        try store.saveTask(mine, tagIds: [], basedOn: "v1")
+    }
+    #expect(try store.task(id: "c")?.title == "Changed elsewhere")
+    try store.saveTask(mine, tagIds: [], basedOn: "v2")
+    #expect(try store.task(id: "c")?.title == "My edit")
+}

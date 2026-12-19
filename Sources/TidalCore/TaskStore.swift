@@ -13,6 +13,14 @@ extension Workspace: FetchableRecord, PersistableRecord {
     public static let databaseTableName = "workspace"
 }
 
+public enum TaskStoreError: LocalizedError, Equatable {
+    case changedElsewhere
+
+    public var errorDescription: String? {
+        "This ticket changed while you were editing it. Close it and open it again to see the latest version."
+    }
+}
+
 /// A tag in one workspace. Tickets link to tags through taskTag.
 public struct StoredTag: Codable, Identifiable, Hashable, FetchableRecord, PersistableRecord, Sendable {
     public static let databaseTableName = "tag"
@@ -66,8 +74,13 @@ public struct TaskStore: Sendable {
     }
 
     /// Saves a ticket and its tags in one transaction, so a failed tag write leaves the ticket unchanged.
-    public func saveTask(_ task: Task, tagIds: [String]) throws {
+    /// `basedOn` is the updatedAt the editor opened with (nil for a new ticket). If the stored ticket has
+    /// changed since, nothing is written and the caller gets `TaskStoreError.changedElsewhere`.
+    public func saveTask(_ task: Task, tagIds: [String], basedOn: String?) throws {
         try db.write { db in
+            if try Task.fetchOne(db, key: task.id)?.updatedAt != basedOn {
+                throw TaskStoreError.changedElsewhere
+            }
             try task.save(db)
             try db.execute(sql: "DELETE FROM taskTag WHERE taskId = ?", arguments: [task.id])
             for id in Set(tagIds) {
@@ -96,6 +109,11 @@ public struct TaskStore: Sendable {
         try db.read { db in
             try Project.filter(Column("deletedAt") == nil).order(Column("name")).fetchAll(db)
         }
+    }
+
+    /// Reads one ticket, including deleted ones, by id.
+    public func task(id: String) throws -> Task? {
+        try db.read { try Task.fetchOne($0, key: id) }
     }
 
     public func save(_ task: Task) throws {
